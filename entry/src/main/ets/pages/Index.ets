@@ -43,6 +43,8 @@ struct Index {
   async detectText(): Promise<void> {
     this.resultText = 'กำลังเตรียมรูปภาพ...';
 
+    let imageSource: image.ImageSource | undefined;
+    let pixelMap: image.PixelMap | undefined;
     try {
       // เอาคำว่า this ออกจาก getContext() เพื่อลด Warning
       let context: common.UIAbilityContext = getContext() as common.UIAbilityContext;
@@ -52,8 +54,8 @@ struct Index {
       let fileData: Uint8Array = await resourceMgr.getMediaContent($r('app.media.my_image'));
       let buffer: ArrayBufferLike = fileData.buffer;
 
-      let imageSource: image.ImageSource = image.createImageSource(buffer);
-      let pixelMap: image.PixelMap = await imageSource.createPixelMap();
+      imageSource = image.createImageSource(buffer);
+      pixelMap = await imageSource.createPixelMap();
 
       this.resultText = 'กำลังให้ AI อ่านข้อความ...';
 
@@ -77,6 +79,17 @@ struct Index {
         errMsg = JSON.stringify(error);
       }
       this.resultText = '❌ เกิดข้อผิดพลาด:\n' + errMsg;
+    } finally {
+      try {
+        await pixelMap?.release();
+      } catch (error) {
+        console.warn('Failed to release PixelMap');
+      }
+      try {
+        await imageSource?.release();
+      } catch (error) {
+        console.warn('Failed to release ImageSource');
+      }
     }
   }
 }
